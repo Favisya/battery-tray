@@ -2,11 +2,13 @@
 //! Battery Tray: battery level of wireless headsets, mice and controllers in the Windows tray.
 
 mod autostart;
+mod i18n;
 mod icon;
 mod install;
 mod model;
 mod sources;
 
+use i18n::t;
 use model::Reading;
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::sync::{Mutex, OnceLock};
@@ -61,6 +63,14 @@ fn main() {
 
     if let Some(pos) = args.iter().position(|a| a == "--write-ico") {
         icon::write_ico(args.get(pos + 1).map(String::as_str).unwrap_or("icon.ico"));
+        return;
+    }
+    // Dev: `--render out.bmp <size> <level|none> [charging]` — one tray icon as a BMP.
+    if let Some(pos) = args.iter().position(|a| a == "--render") {
+        let get = |i: usize| args.get(pos + i).map(String::as_str).unwrap_or("");
+        let size: i32 = get(2).parse().unwrap_or(64);
+        let level = get(3).parse::<u8>().ok();
+        icon::render_bmp(get(1), size, level, get(4) == "charging");
         return;
     }
     if let Some(pos) = args.iter().position(|a| a == "--preview") {
@@ -194,8 +204,8 @@ fn current() -> Option<Vec<Reading>> {
 
 fn tooltip() -> String {
     match current() {
-        None => "Battery Tray: опрос устройств…".into(),
-        Some(r) if r.is_empty() => "Battery Tray: нет устройств с данными о заряде".into(),
+        None => format!("Battery Tray: {}", t("опрос устройств…", "checking devices…")),
+        Some(r) if r.is_empty() => format!("Battery Tray: {}", t("нет устройств с данными о заряде", "no devices report battery")),
         Some(r) => {
             let s = r.iter().map(Reading::label).collect::<Vec<_>>().join("\n");
             if s.encode_utf16().count() > 127 {
@@ -248,7 +258,7 @@ fn on_updated(hwnd: HWND) {
     if !low.is_empty() {
         let mut nid = base_nid(hwnd);
         nid.uFlags = NIF_INFO;
-        nid.szInfoTitle = wide("Низкий заряд");
+        nid.szInfoTitle = wide(t("Низкий заряд", "Low battery"));
         nid.szInfo = wide(&low.join("\n"));
         nid.dwInfoFlags = NIIF_WARNING;
         unsafe {
@@ -263,26 +273,29 @@ fn show_menu(hwnd: HWND) {
         let to_w = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
         match current() {
             None => {
-                let t = to_w("Опрос устройств…");
-                let _ = AppendMenuW(menu, MF_STRING | MF_GRAYED, ID_DEVICE, PCWSTR(t.as_ptr()));
+                let s = to_w(t("Опрос устройств…", "Checking devices…"));
+                let _ = AppendMenuW(menu, MF_STRING | MF_GRAYED, ID_DEVICE, PCWSTR(s.as_ptr()));
             }
             Some(r) if r.is_empty() => {
-                let t = to_w("Нет устройств с данными о заряде");
-                let _ = AppendMenuW(menu, MF_STRING | MF_GRAYED, ID_DEVICE, PCWSTR(t.as_ptr()));
+                let s = to_w(t("Нет устройств с данными о заряде", "No devices report battery"));
+                let _ = AppendMenuW(menu, MF_STRING | MF_GRAYED, ID_DEVICE, PCWSTR(s.as_ptr()));
             }
             Some(r) => {
                 for (i, d) in r.iter().enumerate() {
-                    let t = to_w(&format!("{}\t{}", d.label(), d.source));
-                    let _ = AppendMenuW(menu, MF_STRING, ID_DEVICE + i, PCWSTR(t.as_ptr()));
+                    let s = to_w(&format!("{}\t{}", d.label(), d.source));
+                    let _ = AppendMenuW(menu, MF_STRING, ID_DEVICE + i, PCWSTR(s.as_ptr()));
                 }
             }
         }
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-        let _ = AppendMenuW(menu, MF_STRING, ID_REFRESH, w!("Обновить"));
+        let refresh_s = to_w(t("Обновить", "Refresh"));
+        let auto_s = to_w(t("Автозапуск при входе в Windows", "Start with Windows"));
+        let exit_s = to_w(t("Выход", "Exit"));
+        let _ = AppendMenuW(menu, MF_STRING, ID_REFRESH, PCWSTR(refresh_s.as_ptr()));
         let auto = if autostart::is_enabled() { MF_CHECKED } else { MF_UNCHECKED };
-        let _ = AppendMenuW(menu, MF_STRING | auto, ID_AUTOSTART, w!("Автозапуск при входе в Windows"));
+        let _ = AppendMenuW(menu, MF_STRING | auto, ID_AUTOSTART, PCWSTR(auto_s.as_ptr()));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
-        let _ = AppendMenuW(menu, MF_STRING, ID_EXIT, w!("Выход"));
+        let _ = AppendMenuW(menu, MF_STRING, ID_EXIT, PCWSTR(exit_s.as_ptr()));
 
         let mut pt = POINT::default();
         let _ = GetCursorPos(&mut pt);
@@ -306,8 +319,8 @@ fn command(hwnd: HWND, id: usize) {
             if let Err(e) = autostart::set(on) {
                 let mut nid = base_nid(hwnd);
                 nid.uFlags = NIF_INFO;
-                nid.szInfoTitle = wide("Автозапуск");
-                nid.szInfo = wide(&format!("Не удалось изменить автозапуск: {e}"));
+                nid.szInfoTitle = wide(t("Автозапуск", "Start with Windows"));
+                nid.szInfo = wide(&format!("{}: {e}", t("Не удалось изменить автозапуск", "Could not change autostart")));
                 nid.dwInfoFlags = NIIF_ERROR;
                 unsafe { let _ = Shell_NotifyIconW(NIM_MODIFY, &nid); }
             }

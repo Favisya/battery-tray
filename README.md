@@ -1,57 +1,138 @@
-# Battery Tray
+<div align="center">
 
-Маленькая утилита для Windows 11. Живёт в системном трее и показывает заряд беспроводных наушников, мышей и геймпадов.
+<img src="docs/tray-menu.svg" alt="Battery Tray: battery levels of wireless devices in the Windows 11 tray" width="820">
 
-- Иконка в стиле iPhone: батарейка с «пипкой», заполненная по уровню заряда, с процентом внутри. Она показывает самое разряженное устройство из тех, что не заряжаются. Заливка белая (на светлой панели задач чёрная), при 20% и ниже красная, при зарядке зелёная. «–» значит, что данных нет.
-- При наведении на иконку появляется подсказка со всеми устройствами. По клику открывается меню: список устройств с источником данных, «Обновить», «Автозапуск при входе в Windows» (галочка), «Выход».
-- Заряд опрашивается раз в 5 минут в фоновом потоке, между опросами процессор не нагружается. Когда заряд падает ниже 20%, приходит уведомление Windows, по одному разу на каждое устройство.
-- Автозапуск хранится в ключе `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, значение `BatteryTray`.
+<br>
 
-## Установка
+[![Release](https://img.shields.io/github/v/release/Favisya/battery-tray?style=flat-square&color=34c759)](https://github.com/Favisya/battery-tray/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/Favisya/battery-tray/release.yml?style=flat-square&label=build)](https://github.com/Favisya/battery-tray/actions)
+![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=flat-square&logo=windows)
+![Rust](https://img.shields.io/badge/made%20with-Rust-dea584?style=flat-square&logo=rust)
+[![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square)](LICENSE)
 
-1. Скачайте `battery-tray.exe` из [Releases](https://github.com/Favisya/battery-tray/releases/latest).
-2. Запустите его и нажмите «Да» в окне «Установить Battery Tray?».
+**A tiny tray app that shows the battery level of your wireless headset, mouse and controller.**<br>
+One ~0.8 MB `.exe`, no background services, no vendor software required.
 
-Права администратора не нужны. Установщик копирует программу в `%LOCALAPPDATA%\Programs\BatteryTray`, создаёт ярлык в меню «Пуск», включает автозапуск и показывает иконку на панели задач. Чтобы обновить программу, запустите новый exe и согласитесь на обновление. Удалить её можно в «Параметры → Приложения → Battery Tray».
-Если нажать «Нет», программа запустится без установки, как portable-версия.
+[**Download**](https://github.com/Favisya/battery-tray/releases/latest) · [Supported devices](#supported-devices) · [Build](#building-from-source) · [Русский](README.ru.md)
 
-Windows SmartScreen может предупредить о неизвестном издателе, потому что exe не подписан. Нажмите «Подробнее», затем «Выполнить в любом случае».
+</div>
 
-## Сборка
+---
+
+## Why
+
+Each brand puts battery info in its own heavy app: Synapse, G HUB, Armoury Crate, iCUE, GG.
+Battery Tray reads it straight from the device or from Windows and puts **every device in one tray icon**.
+
+## Features
+
+- 🔋 **iPhone-style tray icon.** A battery that fills up, with the percentage inside. It shows the device that will run out first.
+- 🖱️ **All devices at a glance.** Hover the icon for a tooltip, click it for the full list with the data source of each device.
+- 🔔 **Low-battery alert.** A Windows notification when a device drops below 20%, shown once per device until it is charged again.
+- ⚡ **Charging state.** The battery turns green while the device is charging.
+- 🚀 **Start with Windows.** One click in the menu turns it on or off.
+- 🪶 **Light on resources.** Polls every 5 minutes on a background thread and does nothing in between. Uses about 20 MB of RAM and roughly 0% CPU.
+- 📦 **One-file installer.** Run the exe and click *Yes*: no admin rights, a Start menu entry and an uninstaller in *Settings → Apps*.
+- 🌐 **Interface in English and Russian**, picked from the Windows display language.
+
+## Icon states
+
+<p align="center">
+  <img src="docs/icon-states.png" alt="Tray icon states: full, good, medium, low (red), charging (green), no data" width="820">
+</p>
+
+The fill is white on a dark taskbar and black on a light one. It turns red at 20% and below and green while charging.
+
+## Install
+
+1. Download **`battery-tray.exe`** from the [latest release](https://github.com/Favisya/battery-tray/releases/latest).
+2. Run it and click **Yes** in *“Install Battery Tray?”*.
+
+The installer:
+
+- copies the app to `%LOCALAPPDATA%\Programs\BatteryTray` (no admin rights needed);
+- adds a Start menu shortcut;
+- turns on *Start with Windows*;
+- pins the icon to the taskbar instead of hiding it under **^**;
+- registers an uninstaller in **Settings → Apps → Battery Tray**.
+
+To **update**, run a newer exe the same way. The running copy is closed and replaced.
+Click **No** to run the exe as a portable app without installing it.
+
+> [!NOTE]
+> The exe is not code-signed, so Windows SmartScreen may show *“Windows protected your PC”*.
+> Click **More info → Run anyway**.
+
+## Supported devices
+
+| Source | How it works | Devices | Status |
+|---|---|---|---|
+| **Bluetooth (Windows)** | PnP property `DEVPKEY_Bluetooth_Battery` `{104EA319-…} 2` | Classic BT headsets and earbuds with HFP (AirPods, Sony, JBL, Bose…), BLE devices that Windows itself reads | ✅ tested (Xbox Wireless Controller) |
+| **Bluetooth LE** | GATT Battery Service `0x180F` / Battery Level `0x2A19` via WinRT | Any connected BLE mouse, keyboard or headset with the standard battery service | ✅ |
+| **Razer** | Synapse 90-byte feature reports, class `0x07`: `0x80` level, `0x84` charging | Razer wireless mice, keyboards and headsets with a dongle (VID `1532`) | ✅ tested (Viper V3 Pro) |
+| **Logitech** | HID++ 2.0 features `0x1004` Unified Battery, `0x1000` Battery Status, `0x1001` Battery Voltage | Unifying, Lightspeed and Bolt receivers (up to 6 devices each), direct HID++ devices | 🧪 not tested on hardware |
+| **ASUS ROG** | Vendor report `0xCC`: `CC 12 09` level, `CC 12 08` charging | ROG Delta II (2.4 GHz dongle `0B05:1AFA`) | ✅ tested |
+| **SteelSeries** | `06 18` (Arctis 7 / Pro), `00 B0` (Arctis Nova 7 family) | Arctis 7 2017/2019, Arctis Pro, Arctis Nova 7 / 7X / 7 Gen 2 | 🧪 not tested on hardware |
+| **Corsair** | `C9 64` | VOID Wireless, VOID PRO, VOID RGB Elite Wireless | 🧪 not tested on hardware |
+| **HyperX** | Per-model protocols | Cloud Flight, Cloud Alpha Wireless, Cloud II Wireless, Cloud Alpha 2 Wireless | 🧪 not tested on hardware |
+
+🧪 means the protocol comes from open-source projects ([HeadsetControl](https://github.com/Sapd/HeadsetControl), [openrazer](https://github.com/openrazer/openrazer), [Solaar](https://github.com/pwr-Solaar/Solaar)) and has not been checked on a real device yet.
+If you own one of these devices, a report (works / does not work, plus the output of `battery-tray.exe --dump out.txt`) is very welcome. Please open an issue.
+
+> [!TIP]
+> A sleeping mouse or a headset that is turned off disappears from the list until it wakes up, because the dongle cannot read its battery.
+
+## Building from source
+
+Requirements: [Rust](https://rustup.rs) (MSVC toolchain) and *Visual Studio Build Tools* with the **Desktop development with C++** workload.
 
 ```powershell
+git clone https://github.com/Favisya/battery-tray
+cd battery-tray
 cargo build --release
+# -> target\release\battery-tray.exe
 ```
 
-Получается один файл `target\release\battery-tray.exe` без консольного окна. Для сборки нужны Rust (MSVC toolchain) и Visual Studio Build Tools с компонентом «Разработка классических приложений на C++».
+Every push is built by GitHub Actions. Pushing a `v*` tag publishes a release with the exe automatically.
 
-Ключи командной строки:
-- `--install [--quiet]` и `--uninstall [--quiet]` устанавливают и удаляют программу без вопросов, если указан `--quiet`;
-- `--dump out.txt` один раз опрашивает устройства и пишет результат в файл;
-- `--autostart on|off` включает или выключает автозапуск, как пункт меню;
-- `--preview out.bmp` рисует иконки для разных уровней заряда и размеров;
-- `--write-ico assets/icon.ico` заново генерирует иконку exe.
+### Command line
 
-GitHub Actions собирает exe при каждом push. Когда пушится тег `v*`, сборка сама публикуется как релиз.
-Отладка HID-протоколов: `cargo run --example hidprobe -- list <vid>`.
+| Flag | What it does |
+|---|---|
+| `--install [--quiet]` | Install (or update) for the current user |
+| `--uninstall [--quiet]` | Remove the app, the shortcut, autostart and the Apps entry |
+| `--autostart on\|off` | Same switch as in the tray menu |
+| `--dump <file>` | Poll all devices once and write the result to a file |
+| `--preview <file.bmp>` | Render the tray icon at several sizes and levels |
 
-## Что поддерживается
+## Adding a device
 
-| Источник | Протокол | Устройства |
-|---|---|---|
-| Bluetooth через Windows | PnP-свойство `{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2` (DEVPKEY_Bluetooth_Battery) | Классические BT-наушники и гарнитуры с HFP (AirPods, Sony, JBL и т. д.), BLE-устройства, заряд которых Windows читает сама (например, Xbox Wireless Controller) |
-| Bluetooth LE | GATT Battery Service 0x180F, характеристика 0x2A19, через WinRT | Любые подключённые BLE-устройства со стандартным Battery Service (мыши, клавиатуры, наушники) |
-| Logitech | HID++ 2.0: фичи 0x1004 Unified Battery, 0x1000 Battery Status, 0x1001 Battery Voltage; имя из 0x0005 | Приёмники Unifying, Lightspeed и Bolt (до 6 устройств на приёмник), проводные и подключённые напрямую устройства HID++ |
-| Razer | 90-байтные feature-репорты Synapse (класс 0x07: 0x80 заряд, 0x84 зарядка), transaction id 0x1F/0x3F/0xFF | Беспроводные мыши, клавиатуры и гарнитуры Razer с донглом (VID 1532) |
-| ASUS ROG | Vendor-репорт 0xCC: `CC 12 09` → `CC 12 09 00 00 <процент>`, `CC 12 08` → зарядка, `FF AA` → гарнитура не на связи | ROG Delta II (донгл 2.4 ГГц, 0B05:1AFA), проверено |
-| HyperX (экспериментально) | Протоколы из HeadsetControl | Cloud Flight (0951:16C4/1723), Cloud Alpha Wireless (03F0:098D), Cloud II Wireless (03F0:0696/018B, 0951:1718), Cloud Alpha 2 Wireless (03F0:08BE) |
-| SteelSeries (экспериментально) | `06 18` (Arctis 7/7P/7X), `00 B0` (Arctis Nova 7) | Arctis 7 2017/2019, 7P, 7X, семейство Nova 7 |
-| Corsair (экспериментально) | `C9 64` | VOID Wireless, VOID PRO, VOID RGB Elite Wireless |
+HID drivers live in [`src/sources/hid/`](src/sources/hid). A driver implements one trait:
 
-«Экспериментально» значит, что протокол взят из открытых проектов (HeadsetControl, openrazer, Solaar), но на реальном устройстве не проверялся.
-На реальных устройствах проверены: Razer Viper V3 Pro (донгл 1532:00C1), ASUS ROG Delta II, Xbox Wireless Controller по Bluetooth LE.
-Пока мышь Razer спит или гарнитура выключена, их нет в списке: донгл не может узнать заряд.
+```rust
+pub trait Driver: Send {
+    /// Cheap check by USB ids.
+    fn supports(&self, vid: u16, pid: u16) -> bool;
+    /// All HID collections of one VID:PID → zero or more readings.
+    fn read(&mut self, api: &HidApi, ifaces: &[&DeviceInfo]) -> Vec<Reading>;
+}
+```
 
-## Как добавить устройство
+Add your driver to `drivers()` in [`src/sources/hid/mod.rs`](src/sources/hid/mod.rs) and you are done.
+The dev tool `cargo run --example hidprobe -- list <vid>` lists the HID collections and report descriptors of a device and can send raw reports to it, which helps when reverse-engineering a new protocol.
 
-HID-драйверы лежат в `src/sources/hid/`. Каждый реализует трейт `Driver`: метод `supports(vid, pid)` и метод `read(api, interfaces)`, который возвращает `Vec<Reading>`. Новый драйвер нужно добавить в список в `drivers()` в файле `src/sources/hid/mod.rs`.
+```
+src/
+├── main.rs          tray icon, menu, notifications, polling thread
+├── icon.rs          iPhone-style battery icon renderer
+├── install.rs       one-file per-user installer / uninstaller
+├── autostart.rs     HKCU\…\Run
+└── sources/
+    ├── pnp.rs       Windows Bluetooth battery property
+    ├── gatt.rs      BLE GATT Battery Service
+    └── hid/         Razer, Logitech, ASUS, SteelSeries, Corsair, HyperX
+```
+
+## License
+
+[MIT](LICENSE)

@@ -149,6 +149,31 @@ pub fn preview(path: &str) {
     let _ = std::fs::write(path, f);
 }
 
+/// Dev tool: one icon as a 32-bit BMP with alpha (top-down rows stored bottom-up).
+pub fn render_bmp(path: &str, size: i32, level: Option<u8>, charging: bool) {
+    let Some(px) = render(size, level, charging) else { return };
+    let mut f = Vec::new();
+    let data = (size * size * 4) as u32;
+    f.extend_from_slice(b"BM");
+    f.extend_from_slice(&(54 + data).to_le_bytes());
+    f.extend_from_slice(&[0; 4]);
+    f.extend_from_slice(&54u32.to_le_bytes());
+    f.extend_from_slice(&40u32.to_le_bytes());
+    f.extend_from_slice(&size.to_le_bytes());
+    f.extend_from_slice(&size.to_le_bytes());
+    f.extend_from_slice(&1u16.to_le_bytes());
+    f.extend_from_slice(&32u16.to_le_bytes());
+    f.extend_from_slice(&[0; 4]);
+    f.extend_from_slice(&data.to_le_bytes());
+    f.extend_from_slice(&[0; 16]);
+    for y in (0..size).rev() {
+        for x in 0..size {
+            f.extend_from_slice(&px[(y * size + x) as usize].to_le_bytes());
+        }
+    }
+    let _ = std::fs::write(path, f);
+}
+
 /// Dev tool: write the app icon (battery at 80%) as a multi-size .ico for the exe resource.
 pub fn write_ico(path: &str) {
     let sizes = [16i32, 20, 24, 32, 40, 48, 64, 128, 256];

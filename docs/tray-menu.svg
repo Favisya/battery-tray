@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="380" viewBox="0 0 820 380" font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+  <defs>
+    <linearGradient id="desk" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a2d34"/>
+      <stop offset="1" stop-color="#121317"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000" flood-opacity="0.55"/>
+    </filter>
+    <clipPath id="body"><rect x="0" y="0" width="30" height="18" rx="5.5"/></clipPath>
+    <clipPath id="fill"><rect x="0" y="0" width="10.5" height="18"/></clipPath>
+  </defs>
+
+  <!-- desktop -->
+  <rect width="820" height="380" rx="18" fill="url(#desk)"/>
+
+  <!-- title -->
+  <text x="40" y="92" font-size="36" font-weight="700" fill="#ffffff">Battery Tray</text>
+  <text x="40" y="128" font-size="16" fill="#c8c8c8">Battery level of your wireless headset,</text>
+  <text x="40" y="150" font-size="16" fill="#c8c8c8">mouse and controller — right in the</text>
+  <text x="40" y="172" font-size="16" fill="#c8c8c8">Windows 11 tray.</text>
+  <g font-size="12.5" fill="#d8d8d8">
+    <rect x="40" y="200" width="78" height="24" rx="12" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="79" y="216" text-anchor="middle">Bluetooth</text>
+    <rect x="126" y="200" width="58" height="24" rx="12" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="155" y="216" text-anchor="middle">Razer</text>
+    <rect x="192" y="200" width="78" height="24" rx="12" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="231" y="216" text-anchor="middle">Logitech</text>
+    <rect x="278" y="200" width="78" height="24" rx="12" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="317" y="216" text-anchor="middle">ASUS ROG</text>
+    <rect x="40" y="232" width="92" height="24" rx="12" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="86" y="248" text-anchor="middle">SteelSeries</text>
+    <rect x="140" y="232" width="68" height="24" rx="12" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="174" y="248" text-anchor="middle">Corsair</text>
+    <rect x="216" y="232" width="66" height="24" rx="12" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="249" y="248" text-anchor="middle">HyperX</text>
+  </g>
+
+  <!-- popup menu (Windows 11 dark) -->
+  <g filter="url(#shadow)">
+    <rect x="388" y="22" width="408" height="276" rx="9" fill="#2c2c2c" stroke="#3d3d3d"/>
+  </g>
+  <g font-size="14.5" fill="#f2f2f2">
+    <rect x="394" y="30" width="396" height="34" rx="5" fill="#383838"/>
+    <text x="416" y="52">Razer Viper V3 Pro: 84%</text>
+    <text x="772" y="52" text-anchor="end" fill="#a8a8a8">Razer HID</text>
+
+    <text x="416" y="88">ROG DELTA II: 35%</text>
+    <text x="772" y="88" text-anchor="end" fill="#a8a8a8">ASUS ROG HID</text>
+
+    <text x="416" y="124">Xbox Wireless Controller: 100%</text>
+    <text x="772" y="124" text-anchor="end" fill="#a8a8a8">Bluetooth (Windows)</text>
+
+    <line x1="400" y1="144" x2="784" y2="144" stroke="#454545"/>
+
+    <text x="416" y="172">Refresh</text>
+    <text x="398" y="208" font-size="13">✓</text>
+    <text x="416" y="208">Start with Windows</text>
+
+    <line x1="400" y1="228" x2="784" y2="228" stroke="#454545"/>
+    <text x="416" y="256">Exit</text>
+    <text x="416" y="284" font-size="12" fill="#8a8a8a">updates every 5 minutes · notifies below 20%</text>
+  </g>
+
+  <!-- taskbar -->
+  <rect x="0" y="322" width="820" height="58" fill="#1c1c1c"/>
+  <path d="M0 322 h820 v40 a18 18 0 0 1 -18 18 h-784 a18 18 0 0 1 -18 -18 z" fill="#1c1c1c"/>
+  <line x1="0" y1="322.5" x2="820" y2="322.5" stroke="#2f2f2f"/>
+
+  <!-- tray: battery icon (as drawn by the app, 35%) -->
+  <g transform="translate(560 342)">
+    <rect x="-8" y="-9" width="50" height="36" rx="5" fill="#2e2e2e"/>
+    <g clip-path="url(#body)">
+      <rect x="0" y="0" width="30" height="18" fill="#ffffff" fill-opacity="0.35"/>
+      <rect x="0" y="0" width="10.5" height="18" fill="#ffffff"/>
+    </g>
+    <rect x="32" y="5.5" width="3" height="7" rx="1.5" fill="#ffffff" fill-opacity="0.35"/>
+    <text x="15" y="13.6" font-size="13" font-weight="800" text-anchor="middle" fill="#ffffff">35</text>
+    <g clip-path="url(#fill)">
+      <text x="15" y="13.6" font-size="13" font-weight="800" text-anchor="middle" fill="#000000">35</text>
+    </g>
+  </g>
+
+  <!-- other tray items (generic) -->
+  <circle cx="626" cy="351" r="7" fill="#5c5c5c"/>
+  <circle cx="652" cy="351" r="7" fill="#5c5c5c"/>
+  <text x="690" y="356" font-size="12" fill="#e6e6e6">ENG</text>
+  <text x="790" y="346" font-size="12" fill="#e6e6e6" text-anchor="end">23:39</text>
+  <text x="790" y="362" font-size="12" fill="#e6e6e6" text-anchor="end">09.12.2026</text>
+</svg>

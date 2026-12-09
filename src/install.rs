@@ -3,6 +3,7 @@
 //! turns autostart on and registers an entry in Settings → Apps for uninstalling.
 
 use crate::autostart;
+use crate::i18n::t;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 use windows::core::{w, Interface, HSTRING, PCWSTR};
@@ -56,15 +57,21 @@ fn info(text: &str, error: bool) {
 pub fn offer() -> bool {
     let update = installed_exe().exists();
     let text = if update {
-        "Battery Tray уже установлен. Обновить установленную версию этим файлом?\n\n«Нет» — просто запустить этот файл без установки."
+        t(
+            "Battery Tray уже установлен. Обновить установленную версию этим файлом?\n\n«Нет» — просто запустить этот файл без установки.",
+            "Battery Tray is already installed. Update it with this file?\n\n“No” runs this file without installing.",
+        )
     } else {
-        "Установить Battery Tray?\n\n• программа скопируется в вашу папку профиля (права администратора не нужны);\n• появится ярлык в меню «Пуск»;\n• включится автозапуск при входе в Windows;\n• удалить можно в «Параметры → Приложения».\n\n«Нет» — просто запустить без установки."
+        t(
+            "Установить Battery Tray?\n\n• программа скопируется в вашу папку профиля (права администратора не нужны);\n• появится ярлык в меню «Пуск»;\n• включится автозапуск при входе в Windows;\n• удалить можно в «Параметры → Приложения».\n\n«Нет» — просто запустить без установки.",
+            "Install Battery Tray?\n\n• it is copied into your user profile (no admin rights needed);\n• a Start menu shortcut is created;\n• it starts with Windows;\n• uninstall it from Settings → Apps.\n\n“No” runs it without installing.",
+        )
     };
     match ask(text, MB_YESNOCANCEL | MB_ICONQUESTION) {
         IDYES => {
             match install(true) {
                 Ok(()) => {}
-                Err(e) => info(&format!("Не удалось установить: {e}"), true),
+                Err(e) => info(&format!("{}: {e}", t("Не удалось установить", "Installation failed")), true),
             }
             true
         }
@@ -102,7 +109,10 @@ pub fn install(interactive: bool) -> std::io::Result<()> {
     pin_tray_icon(&target);
     if interactive {
         info(
-            "Battery Tray установлен и запущен.\n\nИконка-батарейка появилась в трее рядом с часами. Нажмите на неё, чтобы увидеть устройства и настройки.",
+            t(
+                "Battery Tray установлен и запущен.\n\nИконка-батарейка появилась в трее рядом с часами. Нажмите на неё, чтобы увидеть устройства и настройки.",
+                "Battery Tray is installed and running.\n\nThe battery icon is now in the tray next to the clock. Click it to see your devices and settings.",
+            ),
             false,
         );
     }
@@ -111,7 +121,8 @@ pub fn install(interactive: bool) -> std::io::Result<()> {
 
 pub fn uninstall(interactive: bool) {
     if interactive
-        && ask("Удалить Battery Tray с этого компьютера?", MB_YESNO | MB_ICONQUESTION) != IDYES
+        && ask(t("Удалить Battery Tray с этого компьютера?", "Uninstall Battery Tray from this PC?"), MB_YESNO | MB_ICONQUESTION)
+            != IDYES
     {
         return;
     }
@@ -137,7 +148,7 @@ pub fn uninstall(interactive: bool) {
         let _ = std::fs::remove_dir_all(&dir);
     }
     if interactive {
-        info("Battery Tray удалён.", false);
+        info(t("Battery Tray удалён.", "Battery Tray has been uninstalled."), false);
     }
 }
 
@@ -178,7 +189,10 @@ fn create_shortcut(exe: &Path) -> windows::core::Result<()> {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
         link.SetPath(&HSTRING::from(exe.as_os_str()))?;
-        link.SetDescription(w!("Заряд беспроводных наушников, мышей и геймпадов в трее"))?;
+        link.SetDescription(&HSTRING::from(t(
+            "Заряд беспроводных наушников, мышей и геймпадов в трее",
+            "Battery level of wireless headsets, mice and controllers in the tray",
+        )))?;
         if let Some(d) = exe.parent() {
             link.SetWorkingDirectory(&HSTRING::from(d.as_os_str()))?;
         }
