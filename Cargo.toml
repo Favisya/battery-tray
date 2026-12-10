@@ -1,6 +1,6 @@
 [package]
 name = "battery-tray"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "Tray utility for Windows 11 that shows the battery level of wireless headsets, mice and controllers"
 
