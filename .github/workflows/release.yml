@@ -10,20 +10,78 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release
       - run: cargo build --release
       - uses: actions/upload-artifact@v4
         with:
-          name: battery-tray
+          name: windows
           path: target/release/battery-tray.exe
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          files: target/release/battery-tray.exe
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release
+      - name: Universal binary (Apple Silicon + Intel)
+        run: |
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+          lipo -create -output battery-tray \
+            target/aarch64-apple-darwin/release/battery-tray \
+            target/x86_64-apple-darwin/release/battery-tray
+      - name: Battery Tray.app
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          mkdir dist
+          packaging/macos/bundle.sh battery-tray "$version" dist
+          cd dist && ditto -c -k --keepParent "Battery Tray.app" battery-tray-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/battery-tray-macos.zip
+
+  linux:
+    # The oldest supported runner: the binary then also runs on older glibc (Ubuntu 22.04+).
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release
+      - run: cargo build --release
+      - name: Archive
+        run: |
+          dir=battery-tray-linux-x86_64
+          mkdir "$dir"
+          cp target/release/battery-tray packaging/linux/* "$dir/"
+          tar -czf "$dir.tar.gz" "$dir"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: battery-tray-linux-x86_64.tar.gz
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            battery-tray.exe
+            battery-tray-macos.zip
+            battery-tray-linux-x86_64.tar.gz
           generate_release_notes: true

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Battery Tray
+Comment=Battery level of wireless headsets, mice and controllers in the panel
+Comment[ru]=Заряд беспроводных наушников, мышей и геймпадов в трее
+Exec=battery-tray
+Icon=battery-good
+Terminal=false
+Categories=Utility;System;Monitor;
+Keywords=battery;headset;mouse;bluetooth;
+StartupNotify=false

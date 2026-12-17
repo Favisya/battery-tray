@@ -1,21 +1,46 @@
 [package]
 name = "battery-tray"
-version = "0.1.2"
+version = "0.2.0"
 edition = "2021"
-description = "Tray utility for Windows 11 that shows the battery level of wireless headsets, mice and controllers"
+description = "Tray utility for Windows, macOS and Linux that shows the battery level of wireless headsets, mice and controllers"
+license = "MIT"
+repository = "https://github.com/Favisya/battery-tray"
 
 [[bin]]
 name = "battery-tray"
 path = "src/main.rs"
 
 [dependencies]
-hidapi = "2"
+hidapi = { version = "2", default-features = false }
+sys-locale = "0.3"
+
+[target.'cfg(windows)'.dependencies]
 winreg = "0.55"
+
+# macOS and Linux: autostart, font for the number in the icon.
+[target.'cfg(not(windows))'.dependencies]
+auto-launch = "0.6"
+fontdb = "0.24"
+ab_glyph = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+tray-icon = "0.28"
+tao = "0.38"
+plist = "1"
+serde_json = "1"
+
+# Linux: StatusNotifierItem over D-Bus (KDE, GNOME with AppIndicator, XFCE...), no GTK needed.
+[target.'cfg(target_os = "linux")'.dependencies]
+# Pure-Rust hidraw backend: no libudev-dev or C toolchain needed to build.
+hidapi = { version = "2", default-features = false, features = ["linux-native-basic-udev"] }
+tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
+notify-rust = "4"
+zbus = { version = "6", default-features = false, features = ["default-rt", "proxy"] }
 
 [build-dependencies]
 embed-resource = "3"
 
-[dependencies.windows]
+[target.'cfg(windows)'.dependencies.windows]
 version = "0.61"
 features = [
     "Foundation",
@@ -27,7 +52,6 @@ features = [
     "Win32_Foundation",
     "Win32_Devices_DeviceAndDriverInstallation",
     "Win32_Devices_Properties",
-    "Win32_Globalization",
     "Win32_Graphics_Gdi",
     "Win32_Security",
     "Win32_System_Com",

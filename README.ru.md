@@ -4,15 +4,17 @@
 
 <p align="center"><img src="docs/tray-menu.svg" alt="Battery Tray" width="820"></p>
 
-Маленькая утилита для Windows 11. Живёт в системном трее и показывает заряд беспроводных наушников, мышей и геймпадов.
+Маленькая утилита для Windows, macOS и Linux. Живёт в системном трее (на macOS в строке меню) и показывает заряд беспроводных наушников, мышей и геймпадов.
 
 - Иконка в стиле iPhone: батарейка с «пипкой», заполненная по уровню заряда, с процентом внутри. Она показывает самое разряженное устройство из тех, что не заряжаются. Заливка белая (на светлой панели задач чёрная), при 20% и ниже красная, при зарядке зелёная. «–» значит, что данных нет.
-- При наведении на иконку появляется подсказка со всеми устройствами. По клику открывается меню: список устройств с источником данных, «Обновить», «Автозапуск при входе в Windows» (галочка), «Выход».
-- Заряд опрашивается раз в 5 минут в фоновом потоке, между опросами процессор не нагружается. Когда заряд падает ниже 20%, приходит уведомление Windows, по одному разу на каждое устройство.
-- Язык интерфейса зависит от языка Windows: русский или английский.
-- Автозапуск хранится в ключе `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, значение `BatteryTray`.
+- При наведении на иконку появляется подсказка со всеми устройствами. По клику открывается меню: список устройств с источником данных, «Обновить», автозапуск (галочка), «Выход».
+- Заряд опрашивается раз в 5 минут в фоновом потоке, между опросами процессор не нагружается. Когда заряд падает ниже 20%, приходит системное уведомление, по одному разу на каждое устройство.
+- Язык интерфейса зависит от языка системы: русский или английский.
+- Автозапуск: на Windows ключ `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, значение `BatteryTray`; на macOS файл `~/Library/LaunchAgents/io.github.favisya.battery-tray.plist`; на Linux файл `~/.config/autostart/battery-tray.desktop`.
 
 ## Установка
+
+### Windows
 
 1. Скачайте `battery-tray.exe` из [Releases](https://github.com/Favisya/battery-tray/releases/latest).
 2. Запустите его и нажмите «Да» в окне «Установить Battery Tray?».
@@ -22,28 +24,71 @@
 
 Windows SmartScreen может предупредить о неизвестном издателе, потому что exe не подписан. Нажмите «Подробнее», затем «Выполнить в любом случае».
 
+### macOS
+
+1. Скачайте `battery-tray-macos.zip` из [Releases](https://github.com/Favisya/battery-tray/releases/latest). Одна сборка для Apple Silicon и Intel, нужна macOS 11 или новее.
+2. Распакуйте и перенесите Battery Tray.app в "Программы".
+3. Запустите. Иконка появится в строке меню, в Dock её нет. Автозапуск включается в меню иконки: "Запускать при входе в систему".
+
+Приложение не нотаризовано Apple, поэтому первый запуск macOS заблокирует. Откройте "Системные настройки -> Конфиденциальность и безопасность" и нажмите "Всё равно открыть". Второй вариант: один раз выполнить `xattr -dr com.apple.quarantine "/Applications/Battery Tray.app"`.
+
+Уведомления о низком заряде приходят от имени "Редактора скриптов": так их может показывать неподписанное приложение. Если уведомлений нет, проверьте командой `"/Applications/Battery Tray.app/Contents/MacOS/battery-tray" --notify-test` и посмотрите, не включён ли режим "Не беспокоить".
+
+### Linux (Ubuntu, Kubuntu, Fedora, Arch; KDE, GNOME, XFCE и другие)
+
+```bash
+tar -xzf battery-tray-linux-x86_64.tar.gz
+cd battery-tray-linux-x86_64
+./install.sh --udev
+```
+
+Скрипт кладёт программу в `~/.local/bin`, добавляет её в меню приложений и включает автозапуск. Root не нужен, кроме ключа `--udev`: он через `sudo` ставит udev-правило, чтобы ваш пользователь мог читать USB-донглы Logitech, Razer, ASUS, SteelSeries, Corsair и HyperX. После этого донгл нужно переподключить. Удаление: `./install.sh --uninstall`.
+
+Иконка работает по протоколу StatusNotifierItem через D-Bus, поэтому программе не нужны GTK и другие системные библиотеки.
+
+| Окружение | Иконка в трее |
+|---|---|
+| KDE Plasma 5 и 6, XFCE, Cinnamon, MATE, Budgie, LXQt | работает сразу |
+| Ubuntu (GNOME) | работает: в Ubuntu расширение AppIndicator стоит по умолчанию |
+| GNOME в Fedora, Arch, Debian | нужно расширение [AppIndicator and KStatusNotifierItem Support](https://extensions.gnome.org/extension/615/appindicator-support/) |
+| Sway, Hyprland | нужна панель с треем, например waybar с модулем `tray` |
+
+В KDE меню открывается правой кнопкой, левая показывает подсказку.
+
+Если Bluetooth-гарнитура не показывает заряд, включите `Experimental = true` в секции `[General]` файла `/etc/bluetooth/main.conf` и перезапустите Bluetooth: старые версии BlueZ без этого не передают заряд гарнитур.
+
 ## Сборка
 
-```powershell
+```bash
 cargo build --release
 ```
 
-Получается один файл `target\release\battery-tray.exe` без консольного окна. Для сборки нужны Rust (MSVC toolchain) и Visual Studio Build Tools с компонентом «Разработка классических приложений на C++».
+Получается один файл `target/release/battery-tray` (на Windows `battery-tray.exe` без консольного окна). Нужен Rust 1.89 или новее, а ещё:
+- Windows: MSVC toolchain и Visual Studio Build Tools с компонентом «Разработка классических приложений на C++»;
+- macOS: Xcode Command Line Tools (`xcode-select --install`);
+- Linux: больше ничего, все зависимости на чистом Rust.
+
+На macOS `packaging/macos/bundle.sh target/release/battery-tray 0.2.0 dist` собирает из бинарника Battery Tray.app.
 
 Ключи командной строки:
-- `--install [--quiet]` и `--uninstall [--quiet]` устанавливают и удаляют программу без вопросов, если указан `--quiet`;
-- `--dump out.txt` один раз опрашивает устройства и пишет результат в файл;
+- `--install [--quiet]` и `--uninstall [--quiet]` (только Windows) устанавливают и удаляют программу без вопросов, если указан `--quiet`;
+- `--dump [out.txt]` один раз опрашивает устройства и печатает результат или пишет его в файл;
+- `--notify-test` (macOS и Linux) показывает пробное уведомление о низком заряде;
 - `--autostart on|off` включает или выключает автозапуск, как пункт меню;
 - `--preview out.bmp` рисует иконки для разных уровней заряда и размеров;
 - `--write-ico assets/icon.ico` заново генерирует иконку exe.
 
-GitHub Actions собирает exe при каждом push. Когда пушится тег `v*`, сборка сама публикуется как релиз.
+GitHub Actions собирает программу под Windows, macOS и Linux при каждом push. Когда пушится тег `v*`, exe, приложение для macOS и архив для Linux сами публикуются как релиз.
 Отладка HID-протоколов: `cargo run --example hidprobe -- list <vid>`.
 
 ## Что поддерживается
 
+HID-донглы (Razer, Logitech, ASUS, SteelSeries, Corsair, HyperX) читаются одинаково на всех трёх системах. Bluetooth берётся из самой ОС, поэтому эта часть на каждой платформе своя.
+
 | Источник | Протокол | Устройства |
 |---|---|---|
+| Bluetooth через macOS (экспериментально) | `system_profiler SPBluetoothDataType` и ключ `BatteryPercent` в IORegistry | AirPods и Beats (показывается наушник с меньшим зарядом), Magic Mouse, Keyboard, Trackpad, Bluetooth-гарнитуры, чей заряд видит macOS |
+| UPower на Linux (экспериментально) | `org.freedesktop.UPower` через D-Bus, те же данные, что у виджета батареи в KDE и GNOME | Bluetooth-гарнитуры и BLE-устройства через BlueZ, Logitech через драйвер ядра `hid-logitech-hidpp`, геймпады PlayStation, Nintendo, Xbox (xpadneo) |
 | Bluetooth через Windows | PnP-свойство `{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2` (DEVPKEY_Bluetooth_Battery) | Классические BT-наушники и гарнитуры с HFP (AirPods, Sony, JBL и т. д.), BLE-устройства, заряд которых Windows читает сама (например, Xbox Wireless Controller) |
 | Bluetooth LE | GATT Battery Service 0x180F, характеристика 0x2A19, через WinRT | Любые подключённые BLE-устройства со стандартным Battery Service (мыши, клавиатуры, наушники) |
 | Logitech | HID++ 2.0: фичи 0x1004 Unified Battery, 0x1000 Battery Status, 0x1001 Battery Voltage; имя из 0x0005 | Приёмники Unifying, Lightspeed и Bolt (до 6 устройств на приёмник), проводные и подключённые напрямую устройства HID++ |

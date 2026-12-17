@@ -2,7 +2,7 @@
 //! copies the exe to %LOCALAPPDATA%\Programs\BatteryTray, creates a Start menu shortcut,
 //! turns autostart on and registers an entry in Settings → Apps for uninstalling.
 
-use crate::autostart;
+use super::autostart;
 use crate::i18n::t;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};

@@ -1,0 +1,19 @@
+# Battery Tray: lets the user at the active seat read battery levels from wireless dongles
+# through hidraw. Only the vendors with a driver in src/sources/hid are listed.
+# Install: sudo cp 70-battery-tray.rules /etc/udev/rules.d/ && sudo udevadm control --reload
+#          && sudo udevadm trigger, then replug the dongle.
+
+# Logitech (USB receivers and Bluetooth HID++ devices)
+KERNEL=="hidraw*", ATTRS{idVendor}=="046d", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="0005:046D:*", TAG+="uaccess"
+# Razer
+KERNEL=="hidraw*", ATTRS{idVendor}=="1532", TAG+="uaccess"
+# ASUS ROG
+KERNEL=="hidraw*", ATTRS{idVendor}=="0b05", TAG+="uaccess"
+# SteelSeries
+KERNEL=="hidraw*", ATTRS{idVendor}=="1038", TAG+="uaccess"
+# Corsair
+KERNEL=="hidraw*", ATTRS{idVendor}=="1b1c", TAG+="uaccess"
+# HyperX (Kingston and HP ids)
+KERNEL=="hidraw*", ATTRS{idVendor}=="0951", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="03f0", TAG+="uaccess"
