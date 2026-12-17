@@ -73,7 +73,7 @@ pub fn set_for(exe: &Path, enabled: bool) -> std::io::Result<()> {
 /// "enabled" flag if it is missing (older versions did not write it). A "disabled" flag set
 /// by the user in Task Manager is left alone.
 pub fn refresh_path() {
-    if !crate::install::running_installed() {
+    if !super::install::running_installed() {
         return;
     }
     let has_run = RegKey::predef(HKEY_CURRENT_USER)

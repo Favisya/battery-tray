@@ -10,6 +10,7 @@ mod logitech;
 mod razer;
 mod steelseries;
 
+use super::Source;
 use crate::model::Reading;
 use hidapi::{DeviceInfo, HidApi};
 use std::collections::BTreeMap;
@@ -39,10 +40,19 @@ pub struct HidSource {
 
 impl HidSource {
     pub fn new() -> Self {
-        HidSource { api: HidApi::new().ok(), drivers: drivers() }
+        let api = HidApi::new().ok();
+        // macOS opens HID devices exclusively by default: the mouse or headset would stop
+        // working while we talk to it.
+        #[cfg(target_os = "macos")]
+        if let Some(api) = &api {
+            api.set_open_exclusive(false);
+        }
+        HidSource { api, drivers: drivers() }
     }
+}
 
-    pub fn poll(&mut self) -> Vec<Reading> {
+impl Source for HidSource {
+    fn poll(&mut self, _known: &[String]) -> Vec<Reading> {
         let Some(api) = self.api.as_mut() else { return vec![] };
         if api.refresh_devices().is_err() {
             return vec![];
