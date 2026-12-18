@@ -1,0 +1,8 @@
+#!/bin/sh
+# Apply the udev rule for USB dongles right away, without a reboot.
+set -e
+if [ "$1" = configure ] && command -v udevadm > /dev/null; then
+    udevadm control --reload || true
+    udevadm trigger --subsystem-match=hidraw || true
+fi
+#DEBHELPER#

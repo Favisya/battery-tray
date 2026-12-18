@@ -26,8 +26,12 @@ Windows SmartScreen может предупредить о неизвестно�
 
 ### macOS
 
-1. Скачайте `battery-tray-macos.zip` из [Releases](https://github.com/Favisya/battery-tray/releases/latest). Одна сборка для Apple Silicon и Intel, нужна macOS 11 или новее.
-2. Распакуйте и перенесите Battery Tray.app в "Программы".
+<p align="center">
+  <img src="docs/tray-menu-macos.svg" alt="Battery Tray в строке меню macOS с открытым меню" width="820">
+</p>
+
+1. Скачайте `battery-tray-macos.dmg` из [Releases](https://github.com/Favisya/battery-tray/releases/latest). Одна сборка для Apple Silicon и Intel, нужна macOS 11 или новее.
+2. Откройте образ и перетащите Battery Tray.app в "Программы". То же приложение лежит в релизе архивом `battery-tray-macos.zip`.
 3. Запустите. Иконка появится в строке меню, в Dock её нет. Автозапуск включается в меню иконки: "Запускать при входе в систему".
 
 Приложение не нотаризовано Apple, поэтому первый запуск macOS заблокирует. Откройте "Системные настройки -> Конфиденциальность и безопасность" и нажмите "Всё равно открыть". Второй вариант: один раз выполнить `xattr -dr com.apple.quarantine "/Applications/Battery Tray.app"`.
@@ -35,6 +39,37 @@ Windows SmartScreen может предупредить о неизвестно�
 Уведомления о низком заряде приходят от имени "Редактора скриптов": так их может показывать неподписанное приложение. Если уведомлений нет, проверьте командой `"/Applications/Battery Tray.app/Contents/MacOS/battery-tray" --notify-test` и посмотрите, не включён ли режим "Не беспокоить".
 
 ### Linux (Ubuntu, Kubuntu, Fedora, Arch; KDE, GNOME, XFCE и другие)
+
+<p align="center">
+  <img src="docs/tray-menu-linux.svg" alt="Battery Tray на панели KDE Plasma с открытым меню" width="820">
+</p>
+
+В [Releases](https://github.com/Favisya/battery-tray/releases/latest) три сборки, все для x86_64:
+
+| Файл | Для чего | USB-донглы |
+|---|---|---|
+| `battery-tray_amd64.deb` | Ubuntu, Debian, Mint, Pop!_OS | udev-правило ставится вместе с пакетом |
+| `battery-tray-x86_64.AppImage` | любой дистрибутив, один файл без установки | правило нужно поставить вручную |
+| `battery-tray-linux-x86_64.tar.gz` | любой дистрибутив, установка в домашнюю папку | `./install.sh --udev` |
+
+**.deb**
+
+```bash
+sudo apt install ./battery-tray_amd64.deb
+```
+
+Запустите Battery Tray из меню приложений и включите в меню иконки "Запускать при входе в систему". USB-донглы после установки один раз переподключите, чтобы к ним применилось udev-правило.
+
+**AppImage**
+
+```bash
+chmod +x battery-tray-x86_64.AppImage
+./battery-tray-x86_64.AppImage
+```
+
+Автозапуск запускает именно этот файл AppImage, поэтому держите его в постоянном месте, например в `~/Applications`. Bluetooth-устройства работают сразу. Для USB-донглов возьмите правило из архива tar.gz: `sudo cp 70-battery-tray.rules /etc/udev/rules.d/ && sudo udevadm control --reload`, потом переподключите донгл.
+
+**tar.gz**
 
 ```bash
 tar -xzf battery-tray-linux-x86_64.tar.gz
@@ -64,11 +99,14 @@ cargo build --release
 ```
 
 Получается один файл `target/release/battery-tray` (на Windows `battery-tray.exe` без консольного окна). Нужен Rust 1.89 или новее, а ещё:
-- Windows: MSVC toolchain и Visual Studio Build Tools с компонентом «Разработка классических приложений на C++»;
+- Windows: MSVC toolchain и Visual Studio Build Tools с компонентом "Разработка классических приложений на C++";
 - macOS: Xcode Command Line Tools (`xcode-select --install`);
 - Linux: больше ничего, все зависимости на чистом Rust.
 
-На macOS `packaging/macos/bundle.sh target/release/battery-tray 0.2.0 dist` собирает из бинарника Battery Tray.app.
+Пакеты:
+- macOS: `packaging/macos/bundle.sh target/release/battery-tray 0.2.0 dist` собирает из бинарника Battery Tray.app, а `packaging/macos/dmg.sh "dist/Battery Tray.app" dist/battery-tray-macos.dmg` упаковывает его в образ диска;
+- Linux .deb: `cargo install cargo-deb`, затем `cargo deb`;
+- Linux AppImage: `packaging/linux/appimage.sh`, версии appimagetool и runtime закреплены в workflow.
 
 Ключи командной строки:
 - `--install [--quiet]` и `--uninstall [--quiet]` (только Windows) устанавливают и удаляют программу без вопросов, если указан `--quiet`;
@@ -78,7 +116,7 @@ cargo build --release
 - `--preview out.bmp` рисует иконки для разных уровней заряда и размеров;
 - `--write-ico assets/icon.ico` заново генерирует иконку exe.
 
-GitHub Actions собирает программу под Windows, macOS и Linux при каждом push. Когда пушится тег `v*`, exe, приложение для macOS и архив для Linux сами публикуются как релиз.
+GitHub Actions собирает программу под Windows, macOS и Linux при каждом push. Когда пушится тег `v*`, в релиз сами попадают exe, .dmg и .zip для macOS, .deb, AppImage и tar.gz для Linux.
 Отладка HID-протоколов: `cargo run --example hidprobe -- list <vid>`.
 
 ## Что поддерживается

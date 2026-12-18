@@ -37,6 +37,24 @@ tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
 notify-rust = "4"
 zbus = { version = "6", default-features = false, features = ["default-rt", "proxy"] }
 
+# .deb for Ubuntu / Debian: `cargo deb` (cargo install cargo-deb).
+[package.metadata.deb]
+maintainer = "Favisya <79097372+Favisya@users.noreply.github.com>"
+section = "utils"
+priority = "optional"
+depends = "$auto"
+extended-description = """\
+Shows the battery level of wireless headsets, mice and controllers (Bluetooth and \
+USB dongles: Logitech, Razer, ASUS, SteelSeries, Corsair, HyperX) in the panel."""
+maintainer-scripts = "packaging/debian/"
+assets = [
+    ["target/release/battery-tray", "usr/bin/", "755"],
+    ["packaging/linux/battery-tray.desktop", "usr/share/applications/", "644"],
+    ["packaging/linux/battery-tray.png", "usr/share/icons/hicolor/256x256/apps/", "644"],
+    ["packaging/linux/70-battery-tray.rules", "usr/lib/udev/rules.d/", "644"],
+    ["README.md", "usr/share/doc/battery-tray/README.md", "644"],
+]
+
 [build-dependencies]
 embed-resource = "3"
 
