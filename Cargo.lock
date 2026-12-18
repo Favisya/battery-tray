@@ -244,6 +244,7 @@ dependencies = [
  "hidapi",
  "notify-rust",
  "plist",
+ "png",
  "serde_json",
  "sys-locale",
  "tao",
