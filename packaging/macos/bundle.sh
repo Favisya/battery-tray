@@ -2,6 +2,7 @@
 # Builds "Battery Tray.app" around a compiled binary.
 #   packaging/macos/bundle.sh <binary> <version> <out dir>
 # The binary also renders the app icon, so it must run on this Mac.
+# The icon is rendered by the copy inside the bundle: "$bin" may be a bare name.
 set -eu
 
 bin=$1
@@ -25,7 +26,7 @@ for size in 16 32 128 256 512; do
         px=$((size * scale))
         name="icon_${size}x${size}"
         [ "$scale" = 2 ] && name="${name}@2x"
-        "$bin" --render "$work/$px.bmp" "$px" 70 app
+        "$app/Contents/MacOS/battery-tray" --render "$work/$px.bmp" "$px" 70 app
         sips -s format png "$work/$px.bmp" --out "$iconset/$name.png" > /dev/null
     done
 done
