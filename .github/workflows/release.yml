@@ -44,11 +44,14 @@ jobs:
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
           mkdir dist
           packaging/macos/bundle.sh battery-tray "$version" dist
+          packaging/macos/dmg.sh "dist/Battery Tray.app" dist/battery-tray-macos.dmg
           cd dist && ditto -c -k --keepParent "Battery Tray.app" battery-tray-macos.zip
       - uses: actions/upload-artifact@v4
         with:
           name: macos
-          path: dist/battery-tray-macos.zip
+          path: |
+            dist/battery-tray-macos.dmg
+            dist/battery-tray-macos.zip
 
   linux:
     # The oldest supported runner: the binary then also runs on older glibc (Ubuntu 22.04+).
@@ -63,12 +66,39 @@ jobs:
         run: |
           dir=battery-tray-linux-x86_64
           mkdir "$dir"
-          cp target/release/battery-tray packaging/linux/* "$dir/"
+          cp target/release/battery-tray "$dir/"
+          cd packaging/linux
+          cp install.sh battery-tray.desktop battery-tray.png 70-battery-tray.rules "../../$dir/"
+          cd ../..
           tar -czf "$dir.tar.gz" "$dir"
+      - name: .deb
+        run: |
+          cargo install cargo-deb --version 3.8.0 --locked
+          cargo deb --no-build --output battery-tray_amd64.deb
+      - name: AppImage
+        env:
+          # Pinned releases, checked against the sha256 GitHub publishes for them.
+          TOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          TOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+          RUNTIME_URL: https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+          RUNTIME_SHA256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+        run: |
+          mkdir -p "$RUNNER_TEMP/appimage"
+          tool="$RUNNER_TEMP/appimage/appimagetool"
+          runtime="$RUNNER_TEMP/appimage/runtime"
+          curl -fsSL -o "$tool" "$TOOL_URL"
+          curl -fsSL -o "$runtime" "$RUNTIME_URL"
+          echo "$TOOL_SHA256  $tool" | sha256sum -c -
+          echo "$RUNTIME_SHA256  $runtime" | sha256sum -c -
+          chmod +x "$tool"
+          packaging/linux/appimage.sh target/release/battery-tray "$tool" "$runtime" battery-tray-x86_64.AppImage
       - uses: actions/upload-artifact@v4
         with:
           name: linux
-          path: battery-tray-linux-x86_64.tar.gz
+          path: |
+            battery-tray-linux-x86_64.tar.gz
+            battery-tray_amd64.deb
+            battery-tray-x86_64.AppImage
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -82,6 +112,9 @@ jobs:
         with:
           files: |
             battery-tray.exe
+            battery-tray-macos.dmg
             battery-tray-macos.zip
+            battery-tray_amd64.deb
+            battery-tray-x86_64.AppImage
             battery-tray-linux-x86_64.tar.gz
           generate_release_notes: true

@@ -70,9 +70,15 @@ Click **No** to run the exe as a portable app without installing it.
 
 ### macOS
 
-1. Download **`battery-tray-macos.zip`** from the [latest release](https://github.com/Favisya/battery-tray/releases/latest) (one build for Apple Silicon and Intel, macOS 11+).
-2. Unzip it and move **Battery Tray.app** to *Applications*.
+<p align="center">
+  <img src="docs/tray-menu-macos.svg" alt="Battery Tray in the macOS menu bar with its menu open" width="820">
+</p>
+
+1. Download **`battery-tray-macos.dmg`** from the [latest release](https://github.com/Favisya/battery-tray/releases/latest) (one build for Apple Silicon and Intel, macOS 11+).
+2. Open it and drag **Battery Tray.app** to *Applications*.
 3. Start it. The icon shows up in the menu bar, there is no Dock icon. Turn on **Open at login** in its menu.
+
+The same app is also published as `battery-tray-macos.zip`.
 
 > [!NOTE]
 > The app is not notarized by Apple, so the first start is blocked. Open *System Settings → Privacy & Security*
@@ -82,6 +88,40 @@ Low-battery alerts come from *Script Editor* in Notification Center (that is how
 Check `"/Applications/Battery Tray.app/Contents/MacOS/battery-tray" --notify-test` if you see none.
 
 ### Linux (Ubuntu, Kubuntu, Fedora, Arch, KDE, GNOME, XFCE...)
+
+<p align="center">
+  <img src="docs/tray-menu-linux.svg" alt="Battery Tray in the KDE Plasma panel with its menu open" width="820">
+</p>
+
+Three builds in the [latest release](https://github.com/Favisya/battery-tray/releases/latest), all x86_64:
+
+| File | For | USB dongles |
+|---|---|---|
+| `battery-tray_amd64.deb` | Ubuntu, Debian, Mint, Pop!_OS | udev rule included |
+| `battery-tray-x86_64.AppImage` | any distro, one file, nothing to install | add the udev rule by hand |
+| `battery-tray-linux-x86_64.tar.gz` | any distro, installs to your home folder | `./install.sh --udev` |
+
+**.deb**
+
+```bash
+sudo apt install ./battery-tray_amd64.deb
+```
+
+Start **Battery Tray** from the app menu and turn on **Open at login** in its menu. Replug USB dongles once after
+installing so the udev rule applies to them.
+
+**AppImage**
+
+```bash
+chmod +x battery-tray-x86_64.AppImage
+./battery-tray-x86_64.AppImage
+```
+
+**Open at login** starts this AppImage file, so keep it in a fixed place such as `~/Applications`.
+Bluetooth devices work right away; for USB dongles install the rule from the tar.gz archive:
+`sudo cp 70-battery-tray.rules /etc/udev/rules.d/ && sudo udevadm control --reload`, then replug the dongle.
+
+**tar.gz**
 
 ```bash
 tar -xzf battery-tray-linux-x86_64.tar.gz
@@ -148,10 +188,15 @@ cargo build --release
 # -> target/release/battery-tray (battery-tray.exe on Windows)
 ```
 
-On macOS, `packaging/macos/bundle.sh target/release/battery-tray 0.2.0 dist` wraps the binary into `Battery Tray.app`.
+Packages:
+
+- macOS: `packaging/macos/bundle.sh target/release/battery-tray 0.2.0 dist` wraps the binary into `Battery Tray.app`,
+  then `packaging/macos/dmg.sh "dist/Battery Tray.app" dist/battery-tray-macos.dmg` packs the disk image.
+- Linux .deb: `cargo install cargo-deb`, then `cargo deb`.
+- Linux AppImage: `packaging/linux/appimage.sh` (see the workflow for the pinned appimagetool and runtime).
 
 Every push is built by GitHub Actions on Windows, macOS and Linux. Pushing a `v*` tag publishes a release with the exe,
-the macOS app and the Linux archive automatically.
+the macOS .dmg and .zip, the Linux .deb, AppImage and tar.gz automatically.
 
 ### Command line
 
@@ -197,8 +242,9 @@ src/
     ├── macos.rs         system_profiler + IORegistry
     └── linux.rs         UPower over D-Bus
 packaging/
-├── macos/               Info.plist and the .app bundle script
-└── linux/               install.sh, .desktop file, udev rule for dongles
+├── macos/               Info.plist, the .app bundle and .dmg scripts
+├── linux/               install.sh, AppImage script, .desktop file, icon, udev rule for dongles
+└── debian/              .deb maintainer scripts (reload udev rules)
 ```
 
 ## License

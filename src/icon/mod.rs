@@ -152,23 +152,35 @@ pub fn preview(path: &str) {
 }
 
 /// Dev tool: one icon as a 32-bit BMP with alpha (top-down rows stored bottom-up).
-/// `app` = the application icon style (used to build the macOS .icns).
+/// `app` = the application icon style (used to build the macOS .icns and the Linux icon).
+/// A BITMAPV4 header with an alpha mask: with the plain 40-byte header readers such as
+/// `sips` drop the alpha channel and the icon gets a white background.
 pub fn render_bmp(path: &str, size: i32, level: Option<u8>, charging: bool, app: bool) {
+    const FILE_HEADER: u32 = 14;
+    const V4_HEADER: u32 = 108;
+    const BI_BITFIELDS: u32 = 3;
+    const LCS_SRGB: &[u8; 4] = b"BGRs"; // 'sRGB' as a little-endian u32
     let Some(px) = render_styled(size, level, charging, app) else { return };
     let mut f = Vec::new();
+    let offset = FILE_HEADER + V4_HEADER;
     let data = (size * size * 4) as u32;
     f.extend_from_slice(b"BM");
-    f.extend_from_slice(&(54 + data).to_le_bytes());
+    f.extend_from_slice(&(offset + data).to_le_bytes());
     f.extend_from_slice(&[0; 4]);
-    f.extend_from_slice(&54u32.to_le_bytes());
-    f.extend_from_slice(&40u32.to_le_bytes());
+    f.extend_from_slice(&offset.to_le_bytes());
+    f.extend_from_slice(&V4_HEADER.to_le_bytes());
     f.extend_from_slice(&size.to_le_bytes());
     f.extend_from_slice(&size.to_le_bytes());
     f.extend_from_slice(&1u16.to_le_bytes());
     f.extend_from_slice(&32u16.to_le_bytes());
-    f.extend_from_slice(&[0; 4]);
+    f.extend_from_slice(&BI_BITFIELDS.to_le_bytes());
     f.extend_from_slice(&data.to_le_bytes());
-    f.extend_from_slice(&[0; 16]);
+    f.extend_from_slice(&[0; 16]); // resolution, palette
+    for mask in [0x00FF_0000u32, 0x0000_FF00, 0x0000_00FF, 0xFF00_0000] {
+        f.extend_from_slice(&mask.to_le_bytes());
+    }
+    f.extend_from_slice(LCS_SRGB);
+    f.extend_from_slice(&[0; 48]); // endpoints and gamma, unused for sRGB
     for y in (0..size).rev() {
         for x in 0..size {
             f.extend_from_slice(&px[(y * size + x) as usize].to_le_bytes());
