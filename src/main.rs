@@ -38,12 +38,12 @@ fn run_tool(args: &[String]) -> bool {
         }
         return true;
     }
-    // Dev: `--render out.bmp <size> <level|none> [charging|app]`: one icon as a BMP;
-    // `app` = the application icon style.
+    // Dev: `--render out.png|out.bmp <size> <level|none> [charging|app]`: one icon as a file
+    // (PNG on macOS and Linux only); `app` = the application icon style.
     if let Some(rest) = value("--render") {
         let get = |i: usize| rest.get(i).copied().unwrap_or("");
         let size: i32 = get(1).parse().unwrap_or(64);
-        icon::render_bmp(get(0), size, get(2).parse::<u8>().ok(), get(3) == "charging", get(3) == "app");
+        icon::render_file(get(0), size, get(2).parse::<u8>().ok(), get(3) == "charging", get(3) == "app");
         return true;
     }
     // Dev: icons for several levels and sizes in one BMP.

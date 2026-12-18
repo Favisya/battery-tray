@@ -26,8 +26,7 @@ for size in 16 32 128 256 512; do
         px=$((size * scale))
         name="icon_${size}x${size}"
         [ "$scale" = 2 ] && name="${name}@2x"
-        "$app/Contents/MacOS/battery-tray" --render "$work/$px.bmp" "$px" 70 app
-        sips -s format png "$work/$px.bmp" --out "$iconset/$name.png" > /dev/null
+        "$app/Contents/MacOS/battery-tray" --render "$iconset/$name.png" "$px" 70 app
     done
 done
 iconutil -c icns "$iconset" -o "$app/Contents/Resources/AppIcon.icns"

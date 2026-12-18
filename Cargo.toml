@@ -17,11 +17,13 @@ sys-locale = "0.3"
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"
 
-# macOS and Linux: autostart, font for the number in the icon.
+# macOS and Linux: autostart, font for the number in the icon, PNG for the app icon.
 [target.'cfg(not(windows))'.dependencies]
 auto-launch = "0.6"
 fontdb = "0.24"
 ab_glyph = "0.2"
+# `--render out.png`: already in the tree through tray-icon.
+png = "0.18"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 tray-icon = "0.28"
